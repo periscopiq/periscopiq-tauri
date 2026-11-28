@@ -1,0 +1,50 @@
+{
+  "$comment": "Input for scripts/generate-sdk-agent-guide.mjs. Do not edit generated AGENTS.md or llms.txt.",
+  "sdk": "tauri",
+  "title": "PeriscopIQ Tauri SDK (@periscopiq/tauri)",
+  "platform": "Tauri / TypeScript",
+  "package": "@periscopiq/tauri",
+  "summary": "Zero-ID adapter for the PeriscopIQ Web SDK in Tauri. It reports only coarse platform context and adds no persistent storage.",
+  "language": "ts",
+  "skipSnippetChecks": true,
+  "privacyModes": ["zero_id"],
+  "install": {
+    "commands": ["npm install @periscopiq/web @periscopiq/tauri"],
+    "notes": [
+      "The npm package is not released yet; publishing requires the owner-enabled manual workflow.",
+      "The adapter has no runtime dependencies. The Web SDK owns batching, retries, opt-out and transport.",
+      "The application persists any opt-out preference. The SDK keeps events only in volatile memory."
+    ]
+  },
+  "configure": {
+    "function": "createTauriAnalytics",
+    "snippet": "import { init, view, feature, event, value, flush, optOut, optIn } from \"@periscopiq/web\";\nimport { createTauriAnalytics, detectTauriPlatform } from \"@periscopiq/tauri\";\n\ndeclare const hostPlatform: string;\ninit({ appId: \"app_YOUR_APP_ID\", ingestKey: \"YOUR_PUBLIC_INGEST_KEY\", appVersion: \"1.0.0\", platform: detectTauriPlatform(hostPlatform), osMajor: 0, deviceClass: \"desktop\", locale: \"en-US\" });\nconst analytics = createTauriAnalytics({ view, feature, event, value, flush, optOut, optIn });",
+    "options": [
+      ["appId", "Required. App ID supplied by the app owner; never invent one."],
+      ["ingestKey", "Required. Write-only key supplied by the app owner; never commit it."],
+      ["appVersion", "Required. App version supplied by the integrator."],
+      ["platform", "Coarse `macos`, `windows` or `linux` value from `detectTauriPlatform`."],
+      ["osMajor", "Coarse OS major version from app configuration; never a raw OS version."],
+      ["deviceClass", "Use `desktop`."],
+      ["locale", "App-provided BCP 47 locale."]
+    ],
+    "notes": [
+      "Initialize the Web SDK once, then wrap its API with createTauriAnalytics.",
+      "Use only static event names and bounded parameters; do not send runtime identifiers."
+    ]
+  },
+  "methods": ["view", "feature", "event", "value", "flush", "optOut", "optIn"],
+  "extras": [
+    "Use funnelStep with static funnel and step names only; it emits a normal event.",
+    "The wrapper does not inspect user-agent strings or read identifiers."
+  ],
+  "examplePlan": {
+    "description": "A desktop game with static page and funnel events.",
+    "setup": "const analytics = createTauriAnalytics(client);",
+    "receiver": "analytics.",
+    "events": [
+      { "method": "view", "name": "game.level.one" },
+      { "method": "event", "name": "funnel.onboarding.complete" }
+    ]
+  }
+}
