@@ -1,6 +1,34 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createTauriAnalytics, detectTauriPlatform } from "../dist/index.js";
+
+const sourceDir = fileURLToPath(new URL("../src/", import.meta.url));
+const forbiddenPersistencePatterns = [
+  ["browser storage", /\b(?:localStorage|sessionStorage|indexedDB)\b/i],
+  ["cookies", /\bcookies?\b/i],
+  ["Tauri storage plugins", /(?:@tauri-apps\/plugin-(?:store|fs)|tauri[_-]plugin[_-](?:store|fs))/i],
+  [
+    "filesystem writes",
+    /\b(?:writeFile(?:Sync)?|appendFile(?:Sync)?|writev?(?:Sync)?|writeTextFile|writeBinaryFile|createWriteStream)\s*\(/i,
+  ],
+  ["AsyncStorage", /\bAsyncStorage\b/i],
+];
+
+function findForbiddenPersistence(source) {
+  return forbiddenPersistencePatterns
+    .filter(([, pattern]) => pattern.test(source))
+    .map(([name]) => name);
+}
+
+function sourceFiles(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const entryPath = path.join(directory, entry.name);
+    return entry.isDirectory() ? sourceFiles(entryPath) : [entryPath];
+  });
+}
 
 function fakeClient() {
   const events = [];
@@ -44,4 +72,23 @@ test("wrapper delegates to the client", () => {
   assert.equal(a.platform, "tauri");
   assert.deepEqual(c.events[0], ["view", "home"]);
   assert.equal(c.events[1][1], "size");
+});
+
+test("persistence guard detects planted forbidden API snippets", () => {
+  for (const snippet of [
+    "window.localStorage.setItem('key', 'value')",
+    "document.cookie = 'key=value'",
+    "import { Store } from '@tauri-apps/plugin-store'",
+    "fs.writeFileSync('events.json', data)",
+    "AsyncStorage.setItem('key', 'value')",
+  ]) {
+    assert.notEqual(findForbiddenPersistence(snippet).length, 0, snippet);
+  }
+});
+
+test("production source contains no forbidden persistence APIs", () => {
+  const violations = sourceFiles(sourceDir).flatMap((file) =>
+    findForbiddenPersistence(readFileSync(file, "utf8")).map((name) => `${file}: ${name}`),
+  );
+  assert.deepEqual(violations, []);
 });
