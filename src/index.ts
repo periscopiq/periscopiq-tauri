@@ -11,7 +11,18 @@ export type WebAnalytics = {
   optIn(): void;
 };
 
-const EVENT_NAME = /^[a-z][a-z0-9_.]{0,63}$/;
+export function normalizeTauriLocale(locale: string | undefined): string | undefined {
+  if (typeof locale !== "string" || locale.length === 0) return undefined;
+
+  try {
+    const parsed = new Intl.Locale(locale);
+    if (!/^[A-Z]{2}$/.test(parsed.region ?? "")) return undefined;
+
+    return [parsed.language, parsed.script, parsed.region].filter(Boolean).join("-");
+  } catch {
+    return undefined;
+  }
+}
 
 export function detectTauriPlatform(platform: string): DesktopPlatform {
   switch (platform.toLowerCase()) {
@@ -39,9 +50,7 @@ export function createTauriAnalytics(client: WebAnalytics) {
     optOut: client.optOut.bind(client),
     optIn: client.optIn.bind(client),
     funnelStep(funnel: string, step: string): void {
-      const name = `funnel.${funnel}.${step}`;
-      if (!EVENT_NAME.test(name)) throw new TypeError("invalid funnel step");
-      client.event(name);
+      client.event(`funnel.${funnel}.${step}`);
     },
   };
 }
