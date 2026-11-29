@@ -34,7 +34,6 @@ init({
   platform: detectTauriPlatform(hostPlatform), // "macos" | "windows" | "linux"
   osMajor: 0, // coarse value from app configuration
   deviceClass: "desktop",
-  locale: "en-US",
 });
 const analytics = createTauriAnalytics({ view, feature, event, value, flush, optOut, optIn });
 
@@ -44,6 +43,14 @@ analytics.funnelStep("onboarding", "complete"); // emits funnel.onboarding.compl
 
 Event names must be static, schema-valid tokens (`^[a-z][a-z0-9_.]{0,63}$`). Never send
 identifiers or free text. See `AGENTS.md` for the full integration guide.
+When `locale` is not supplied, the Web SDK uses its `navigator.language` default; this adapter
+does not read or override it.
+
+## Draft privacy-label language (pending legal review)
+
+For this SDK's contribution only: Product Interaction-style usage events are sent through the
+initialized Web SDK. This SDK is not used for tracking and does not use cookies or durable storage.
+See [PeriscopIQ privacy labels](https://docs.periscopiq.com/privacy/privacy-labels/).
 
 ## Development
 
